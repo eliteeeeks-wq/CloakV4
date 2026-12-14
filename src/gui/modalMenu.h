@@ -31,6 +31,14 @@ public:
 	virtual void deletingMenu(gui::IGUIElement *menu) = 0;
 };
 
+// Receives events only for explicitly opted-in custom menus.
+class IMenuEventHandler
+{
+public:
+    virtual ~IMenuEventHandler() = default;
+    virtual bool preprocessMenuEvent(const irr::SEvent &event) = 0;
+};
+
 // Remember to drop() the menu after creating, so that it can
 // remove itself when it wants to.
 

@@ -12,7 +12,7 @@
 class Client;
 class GUIScrollBar;
 
-class GUIChatConsole : public gui::IGUIElement
+class GUIChatConsole : public gui::IGUIElement, public IMenuEventHandler
 {
 public:
 	GUIChatConsole(gui::IGUIEnvironment* env,
@@ -54,6 +54,10 @@ public:
 	virtual void draw();
 
 	virtual bool OnEvent(const SEvent& event);
+	bool preprocessMenuEvent(const SEvent &event) override
+	{
+		return OnEvent(event);
+	}
 
 	virtual void setVisible(bool visible);
 

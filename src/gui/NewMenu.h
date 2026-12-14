@@ -54,7 +54,7 @@ using namespace gui;
     if (!script || !script->m_cheats_loaded)                                 \
         return true;     
 
-class NewMenu: public IGUIElement
+class NewMenu: public IGUIElement, public IMenuEventHandler
 {
 public:
     NewMenu(gui::IGUIEnvironment* env, gui::IGUIElement* parent, s32 id, IMenuManager* menumgr, Client *client);
@@ -63,6 +63,10 @@ public:
     void close();
 
     virtual bool OnEvent(const irr::SEvent& event) override;
+    bool preprocessMenuEvent(const irr::SEvent &event) override
+    {
+        return OnEvent(event);
+    }
     virtual void draw() override;
     bool isOpen() { return m_is_open; }
     
@@ -111,7 +115,12 @@ private:
     const s32 slider_height_padding = category_height * 0.4;
     const s32 slider_width_padding = category_height * 0.3;
     const s32 selection_box_padding = category_height * 0.1;
-    bool m_is_open = false; 
+    bool m_is_open = false;
+	// CloakV4 mobile touch menu
+	bool m_touch_menu_open = false;
+	core::rect<s32> m_touch_menu_button;
+	core::rect<s32> m_touch_menu_bounds;
+	std::vector<core::rect<s32>> m_touch_menu_items;
     int draggedRectIndex = 0;
     int draggedSliderCategoryIndex = 0;
     int draggedSliderCheatIndex = 0;

@@ -70,7 +70,12 @@ public:
 		if (m_stack.empty())
 			return false;
 		GUIModalMenu *mm = dynamic_cast<GUIModalMenu*>(m_stack.back());
-		return mm && mm->preprocessEvent(event);
+		if (mm)
+			return mm->preprocessEvent(event);
+
+		IMenuEventHandler *handler =
+                        dynamic_cast<IMenuEventHandler *>(m_stack.back());
+                return handler && handler->preprocessMenuEvent(event);
 	}
 
 	size_t menuCount() const
