@@ -5,6 +5,8 @@
 
 #pragma once
 
+#include <string>
+
 #include "irrlichttypes.h"
 #include "IEventReceiver.h"
 
@@ -80,6 +82,15 @@ public:
 	DISABLE_CLASS_COPY(TouchControls);
 
 	void translateEvent(const SEvent &event);
+        // CloakV4 mobile touch menu
+        bool m_cloak_touch_menu_open = false;
+        recti m_cloak_touch_menu_button;
+        recti m_cloak_touch_menu_panel;
+        std::vector<recti> m_cloak_touch_menu_items;
+        std::vector<std::shared_ptr<IGUIStaticText>> m_cloak_menu_ui;
+        void drawCloakTouchMenu();
+        bool handleCloakTouchMenu(const SEvent &event);
+
 	void applyContextControls(const TouchInteractionMode &mode);
 
 	double getYawChange()
@@ -199,6 +210,11 @@ private:
 	std::vector<recti> m_overflow_button_rects;
 
 	std::shared_ptr<IGUIStaticText> m_status_text;
+	bool m_cloak_touch_pointer_active = false;
+	size_t m_cloak_touch_pointer_id = 0;
+    std::string m_cloak_active_key;
+    bool m_cloak_key_pressed = false;
+
 
 	// Note: TouchControls intentionally uses IGUIImage instead of IGUIButton
 	// for its buttons. We only want static image display, not interactivity,

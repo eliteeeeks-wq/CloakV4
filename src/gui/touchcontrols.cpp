@@ -359,10 +359,140 @@ void TouchControls::applyLayout(const ButtonLayout &layout)
 	m_status_text = grab_gui_element<IGUIStaticText>(
 			m_guienv->addStaticText(L"", recti(), false, false));
 	m_status_text->setVisible(false);
+    drawCloakTouchMenu();
 
 	// applyLayout can be called at any time, also e.g. while the overflow menu
 	// is open, so this is necessary to restore correct visibility.
 	updateVisibility();
+}
+
+
+void TouchControls::drawCloakTouchMenu()
+{
+    m_cloak_menu_ui.clear();
+    m_cloak_touch_menu_items.clear();
+
+    s32 sw = (s32)m_screensize.X;
+    s32 sh = (s32)m_screensize.Y;
+    if (sw < 48 || sh < 48 || m_button_size <= 0)
+        return;
+
+    s32 bw = std::min<s32>(m_button_size * 2, sw - 16);
+    s32 bh = std::min<s32>(m_button_size, sh - 16);
+    m_cloak_touch_menu_button = recti(sw - bw - 8, 8, sw - 8, 8 + bh);
+
+    s32 pw = std::min<s32>(m_button_size * 6, sw - 24);
+    s32 ph = std::min<s32>(m_button_size * 4, sh - 24);
+    s32 px = (sw - pw) / 2;
+    s32 py = (sh - ph) / 2;
+    m_cloak_touch_menu_panel = recti(px, py, px + pw, py + ph);
+
+    auto toggle = grab_gui_element<IGUIStaticText>(
+        m_guienv->addStaticText(L"KEYS", m_cloak_touch_menu_button,
+            false, false, nullptr, -1, true));
+    toggle->setBackgroundColor(video::SColor(230, 30, 80, 150));
+    m_cloak_menu_ui.push_back(toggle);
+
+    auto panel = grab_gui_element<IGUIStaticText>(
+        m_guienv->addStaticText(L"CloakV4 KeyBinder",
+            m_cloak_touch_menu_panel, false, true, nullptr, -1, true));
+    panel->setBackgroundColor(video::SColor(230, 20, 20, 20));
+    panel->setVisible(false);
+    m_cloak_menu_ui.push_back(panel);
+
+    const wchar_t *labels[] = {
+        L"F1", L"F2", L"F3",
+        L"F4", L"F5", L"F6",
+        L"F8", L"F11", L"F12"
+    };
+
+    s32 gap = 5;
+    s32 top = py + std::min<s32>(m_button_size / 2, 24);
+    s32 cell_w = (pw - gap * 4) / 3;
+    s32 cell_h = (ph - (top - py) - gap * 4) / 3;
+    if (cell_w < 20 || cell_h < 16)
+        return;
+
+    for (s32 i = 0; i < 9; i++) {
+        s32 col = i % 3;
+        s32 row = i / 3;
+        s32 x = px + gap + col * (cell_w + gap);
+        s32 y = top + gap + row * (cell_h + gap);
+        recti r(x, y, x + cell_w, y + cell_h);
+        m_cloak_touch_menu_items.push_back(r);
+
+        auto item = grab_gui_element<IGUIStaticText>(
+            m_guienv->addStaticText(labels[i], r, true, true, nullptr, -1, true));
+        item->setBackgroundColor(video::SColor(240, 45, 65, 90));
+        item->setTextAlignment(EGUIA_CENTER, EGUIA_CENTER);
+        item->setVisible(false);
+        m_cloak_menu_ui.push_back(item);
+    }
+}
+
+
+bool TouchControls::handleCloakTouchMenu(const SEvent &event)
+{
+    if (event.EventType != EET_TOUCH_INPUT_EVENT)
+        return false;
+
+    size_t pointer_id = event.TouchInput.ID;
+    v2s32 pos(event.TouchInput.X, event.TouchInput.Y);
+
+    if (m_cloak_touch_pointer_active &&
+            pointer_id == m_cloak_touch_pointer_id) {
+        if (event.TouchInput.Event == ETIE_LEFT_UP) {
+            if (m_cloak_key_pressed) {
+                emitKeyboardEvent(KeyPress(m_cloak_active_key), false);
+                m_cloak_key_pressed = false;
+                m_cloak_active_key.clear();
+            }
+            m_cloak_touch_pointer_active = false;
+            updateVisibility();
+        }
+        return true;
+    }
+
+    if (m_cloak_touch_menu_open) {
+        if (event.TouchInput.Event == ETIE_PRESSED_DOWN) {
+            m_cloak_touch_pointer_active = true;
+            m_cloak_touch_pointer_id = pointer_id;
+
+            if (m_cloak_touch_menu_button.isPointInside(pos) ||
+                    !m_cloak_touch_menu_panel.isPointInside(pos)) {
+                m_cloak_touch_menu_open = false;
+                updateVisibility();
+                return true;
+            }
+
+            const char *keys[] = {
+                "KEY_F1", "KEY_F2", "KEY_F3",
+                "KEY_F4", "KEY_F5", "KEY_F6",
+                "KEY_F8", "KEY_F11", "KEY_F12"
+            };
+
+            for (size_t i = 0; i < m_cloak_touch_menu_items.size(); i++) {
+                if (m_cloak_touch_menu_items[i].isPointInside(pos)) {
+                    m_cloak_active_key = keys[i];
+                    emitKeyboardEvent(KeyPress(m_cloak_active_key), true);
+                    m_cloak_key_pressed = true;
+                    break;
+                }
+            }
+        }
+        return true;
+    }
+
+    if (event.TouchInput.Event == ETIE_PRESSED_DOWN &&
+            m_cloak_touch_menu_button.isPointInside(pos)) {
+        m_cloak_touch_menu_open = true;
+        m_cloak_touch_pointer_active = true;
+        m_cloak_touch_pointer_id = pointer_id;
+        updateVisibility();
+        return true;
+    }
+
+    return false;
 }
 
 TouchControls::~TouchControls()
@@ -496,6 +626,9 @@ void TouchControls::translateEvent(const SEvent &event)
 	const s32 X = event.TouchInput.X;
 	const s32 Y = event.TouchInput.Y;
 	const v2s32 touch_pos = v2s32(X, Y);
+
+    if (handleCloakTouchMenu(event))
+        return;
 	const v2s32 fixed_joystick_center = v2s32(half_button_size * 5,
 			m_screensize.Y - half_button_size * 5);
 	const v2s32 dir_fixed = touch_pos - fixed_joystick_center;
@@ -754,6 +887,12 @@ void TouchControls::updateVisibility()
 		button.gui_button->setVisible(overflow_visible);
 	for (auto &text : m_overflow_button_titles)
 		text->setVisible(overflow_visible);
+
+        if (!m_cloak_menu_ui.empty())
+            m_cloak_menu_ui[0]->setVisible(regular_visible);
+        for (size_t i = 1; i < m_cloak_menu_ui.size(); i++)
+            m_cloak_menu_ui[i]->setVisible(
+                regular_visible && m_cloak_touch_menu_open);
 }
 
 void TouchControls::releaseAll()
