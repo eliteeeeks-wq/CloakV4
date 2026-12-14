@@ -681,6 +681,36 @@ void NewMenu::moveMenu(size_t i, core::position2d<s32> new_position)
 
 bool NewMenu::OnEvent(const irr::SEvent& event) 
 {
+    if (event.EventType == irr::EET_TOUCH_INPUT_EVENT) {
+        if (event.TouchInput.touchedCount != 1)
+            return false;
+
+        irr::SEvent mouse_event{};
+        mouse_event.EventType = irr::EET_MOUSE_INPUT_EVENT;
+        mouse_event.MouseInput.X = event.TouchInput.X;
+        mouse_event.MouseInput.Y = event.TouchInput.Y;
+        mouse_event.MouseInput.Simulated = true;
+
+        switch (event.TouchInput.Event) {
+        case irr::ETIE_PRESSED_DOWN:
+            mouse_event.MouseInput.Event = irr::EMIE_LMOUSE_PRESSED_DOWN;
+            mouse_event.MouseInput.ButtonStates = irr::EMBSM_LEFT;
+            break;
+        case irr::ETIE_MOVED:
+            mouse_event.MouseInput.Event = irr::EMIE_MOUSE_MOVED;
+            mouse_event.MouseInput.ButtonStates = irr::EMBSM_LEFT;
+            break;
+        case irr::ETIE_LEFT_UP:
+            mouse_event.MouseInput.Event = irr::EMIE_LMOUSE_LEFT_UP;
+            mouse_event.MouseInput.ButtonStates = 0;
+            break;
+        default:
+            return false;
+        }
+
+        return OnEvent(mouse_event);
+    }
+
     s32 screenWidth = Environment->getVideoDriver()->getScreenSize().Width, screenHeight = Environment->getVideoDriver()->getScreenSize().Height;
     if (!m_is_open) {
         return false;
