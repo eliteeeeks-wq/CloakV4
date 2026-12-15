@@ -1,3 +1,4 @@
+#include <functional>
 // Luanti
 // SPDX-License-Identifier: LGPL-2.1-or-later
 // Copyright (C) 2014 sapier
@@ -90,6 +91,16 @@ public:
         std::vector<std::shared_ptr<IGUIStaticText>> m_cloak_menu_ui;
         void drawCloakTouchMenu();
         bool handleCloakTouchMenu(const SEvent &event);
+    void setCloakMenuOpenCallback(std::function<void()> callback)
+    { m_cloak_menu_open_callback = std::move(callback); }
+    bool handleCloakCategoryButton(const SEvent &event);
+    recti m_cloak_category_button_rect;
+    std::shared_ptr<IGUIStaticText> m_cloak_category_button_ui;
+    std::function<void()> m_cloak_menu_open_callback;
+    bool m_cloak_category_pointer_active = false;
+    bool m_cloak_category_dragging = false;
+    size_t m_cloak_category_pointer_id = 0;
+    v2s32 m_cloak_category_drag_offset;
 
 	void applyContextControls(const TouchInteractionMode &mode);
 

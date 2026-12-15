@@ -731,8 +731,15 @@ bool Game::initGui()
 	gui_chat_console = make_irr<GUIChatConsole>(guienv, guienv->getRootGUIElement(),
 			-1, chat_backend, client, &g_menumgr);
 
-	if (shouldShowTouchControls())
-		g_touchcontrols = new TouchControls(device, texture_src);
+	if (shouldShowTouchControls()) {
+            g_touchcontrols = new TouchControls(device, texture_src);
+            if (g_touchcontrols) {
+                g_touchcontrols->setCloakMenuOpenCallback([this]() {
+                    if (new_menu && !new_menu->isOpen())
+                        new_menu->create();
+                });
+            }
+        }
 
 	return true;
 }

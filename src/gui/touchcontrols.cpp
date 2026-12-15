@@ -380,6 +380,25 @@ void TouchControls::drawCloakTouchMenu()
     s32 bw = std::min<s32>(m_button_size * 2, sw - 16);
     s32 bh = std::min<s32>(m_button_size, sh - 16);
     m_cloak_touch_menu_button = recti(sw - bw - 8, 8, sw - 8, 8 + bh);
+    if (m_cloak_category_button_rect.getWidth() <= 0) {
+        s32 x = std::max<s32>(8, (sw - bw) / 2);
+        m_cloak_category_button_rect = recti(x, 8, x + bw, 8 + bh);
+    }
+    if (!m_cloak_category_button_ui) {
+        m_cloak_category_button_ui =
+            grab_gui_element<IGUIStaticText>(
+                m_guienv->addStaticText(L"MENU",
+                    m_cloak_category_button_rect, false, false,
+                    nullptr, -1, true));
+        m_cloak_category_button_ui->setBackgroundColor(
+            video::SColor(240, 70, 35, 125));
+        m_cloak_category_button_ui->setTextAlignment(
+            EGUIA_CENTER, EGUIA_CENTER);
+    } else {
+        m_cloak_category_button_ui->setRelativePosition(
+            m_cloak_category_button_rect);
+    }
+
 
     s32 pw = std::min<s32>(m_button_size * 6, sw - 24);
     s32 ph = std::min<s32>(m_button_size * 4, sh - 24);
@@ -430,6 +449,60 @@ void TouchControls::drawCloakTouchMenu()
     }
 }
 
+
+
+bool TouchControls::handleCloakCategoryButton(const SEvent &event)
+{
+    if (event.EventType != EET_TOUCH_INPUT_EVENT)
+        return false;
+
+    size_t id = event.TouchInput.ID;
+    v2s32 pos(event.TouchInput.X, event.TouchInput.Y);
+
+    if (m_cloak_category_pointer_active &&
+            id == m_cloak_category_pointer_id) {
+        if (event.TouchInput.Event == ETIE_MOVED) {
+            s32 dx = pos.X - m_cloak_category_drag_offset.X;
+            s32 dy = pos.Y - m_cloak_category_drag_offset.Y;
+            if (dx * dx + dy * dy > 100)
+                m_cloak_category_dragging = true;
+
+            if (m_cloak_category_dragging) {
+                s32 w = m_cloak_category_button_rect.getWidth();
+                s32 h = m_cloak_category_button_rect.getHeight();
+                s32 x = std::max<s32>(0, std::min<s32>(
+                    pos.X - m_cloak_category_drag_offset.X,
+                    (s32)m_screensize.X - w));
+                s32 y = std::max<s32>(0, std::min<s32>(
+                    pos.Y - m_cloak_category_drag_offset.Y,
+                    (s32)m_screensize.Y - h));
+                m_cloak_category_button_rect = recti(x, y, x+w, y+h);
+                if (m_cloak_category_button_ui)
+                    m_cloak_category_button_ui->setRelativePosition(
+                        m_cloak_category_button_rect);
+            }
+        } else if (event.TouchInput.Event == ETIE_LEFT_UP) {
+            bool clicked = !m_cloak_category_dragging;
+            m_cloak_category_pointer_active = false;
+            m_cloak_category_dragging = false;
+            if (clicked && m_cloak_menu_open_callback)
+                m_cloak_menu_open_callback();
+        }
+        return true;
+    }
+
+    if (event.TouchInput.Event == ETIE_PRESSED_DOWN &&
+            m_cloak_category_button_rect.isPointInside(pos)) {
+        m_cloak_category_pointer_active = true;
+        m_cloak_category_dragging = false;
+        m_cloak_category_pointer_id = id;
+        m_cloak_category_drag_offset = v2s32(
+            pos.X - m_cloak_category_button_rect.UpperLeftCorner.X,
+            pos.Y - m_cloak_category_button_rect.UpperLeftCorner.Y);
+        return true;
+    }
+    return false;
+}
 
 bool TouchControls::handleCloakTouchMenu(const SEvent &event)
 {
@@ -627,6 +700,8 @@ void TouchControls::translateEvent(const SEvent &event)
 	const s32 Y = event.TouchInput.Y;
 	const v2s32 touch_pos = v2s32(X, Y);
 
+    if (handleCloakCategoryButton(event))
+        return;
     if (handleCloakTouchMenu(event))
         return;
 	const v2s32 fixed_joystick_center = v2s32(half_button_size * 5,
@@ -881,7 +956,10 @@ void TouchControls::updateVisibility()
 	m_joystick_btn_bg->setVisible(regular_visible && m_has_joystick_id);
 	m_joystick_btn_center->setVisible(regular_visible && m_has_joystick_id);
 
-	bool overflow_visible = m_visible && m_overflow_open;
+	if (m_cloak_category_button_ui)
+        m_cloak_category_button_ui->setVisible(regular_visible);
+
+    bool overflow_visible = m_visible && m_overflow_open;
 	m_overflow_bg->setVisible(overflow_visible);
 	for (auto &button : m_overflow_buttons)
 		button.gui_button->setVisible(overflow_visible);

@@ -716,6 +716,21 @@ bool NewMenu::OnEvent(const irr::SEvent& event)
         return false;
     }
     GET_SCRIPT_POINTER_BOOL  
+    // Mobile close button
+    if (event.EventType == irr::EET_MOUSE_INPUT_EVENT &&
+        event.MouseInput.Event == irr::EMIE_LMOUSE_PRESSED_DOWN) {
+        const s32 closeRight = screenWidth - 12;
+        core::rect<s32> closeRect(
+            closeRight - 42, 12, closeRight, 54);
+
+        if (closeRect.isPointInside(
+            core::vector2d<s32>(
+                event.MouseInput.X, event.MouseInput.Y))) {
+            close();
+            return true;
+        }
+    }
+
     if (event.EventType == irr::EET_KEY_INPUT_EVENT)
     {
         if (event.KeyInput.Key == KEY_ESCAPE)
@@ -1400,6 +1415,22 @@ void NewMenu::draw()
     }
     
     if (m_is_open) {
+        // Mobile menu close button
+        const s32 closeSize = 42;
+        const s32 closeRight = screensize.Width - 12;
+        core::rect<s32> closeRect(
+            closeRight - closeSize, 12,
+            closeRight, 12 + closeSize);
+
+        driver->draw2DRectangle(
+            video::SColor(235, 70, 35, 125), closeRect);
+        driver->draw2DRectangleOutline(
+            closeRect, video::SColor(255, 190, 120, 255));
+
+        font->draw(L"X", closeRect,
+            video::SColor(255, 255, 255, 255),
+            true, true);
+
         if (isEditing) {
             for (auto element : hudElements) {
                 element->draw(driver, font, dtime, m_client->getEnv(), true);
